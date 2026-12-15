@@ -93,6 +93,11 @@ export const sidebarData: SidebarData = {
           icon: IconDevicesCheck,
          },
          {
+          title: 'LSP',
+          url: '/lsp',
+          icon: IconDevicesCheck,
+         },
+         {
           title: 'Credit Repair',
           url: '/credit-repair',
           icon: IconTrendingUp,
