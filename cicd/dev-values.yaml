@@ -16,10 +16,9 @@ configMap:
   data:
     SERVICE_NAME: admin-web
     NODE_ENV: dev
+    VITE_BACKEND_BASE_URL: https://eqxdev.stashocto.in/admin
 
-secret:
-  data:
-    ADMINWEB: ${ADMINWEB}
+secret: {}
 
 service:
   type: ClusterIP
