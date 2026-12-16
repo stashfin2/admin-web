@@ -1,0 +1,62 @@
+namespace: dev
+deployment_name: admin-web
+replicaCount: 1
+
+nodeSelector: {}
+
+Labels:
+  env: dev
+
+image:
+  repository: ''
+  pullPolicy: IfNotPresent
+  tag: latest
+
+configMap:
+  data:
+    SERVICE_NAME: admin-web
+    NODE_ENV: dev
+
+secret:
+  data:
+    ADMINWEB: ${ADMINWEB}
+
+service:
+  type: ClusterIP
+  restPort: 3000  # REST API port
+  grpcNorthSouthPort: 3003  # gRPC North-South traffic port
+  grpcEastWestPort: 3002  # gRPC East-West traffic port
+
+serviceAccount:
+  create: false
+  name: 'admin-web-sa'
+  annotations: {}
+
+grpcNorthSouth:
+  enabled: false
+
+grpcEastWest:
+  enabled: false
+
+http:
+  enabled: true
+
+healthcheck:
+  enabled: false
+  Path: /health
+  port: 3000
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 2
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
