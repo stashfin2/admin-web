@@ -4,11 +4,12 @@ FROM node:20-alpine AS builder
 WORKDIR /app
 
 # Install dependencies
-# Pin pnpm for reproducible builds. pnpm-workspace.yaml explicitly allows the
-# install scripts required by Clerk, SWC, core-js, and esbuild (pnpm 11 fails
-# the install with ERR_PNPM_IGNORED_BUILDS otherwise).
+# Pin pnpm for reproducible builds. pnpm 12 supports Node >=18 (pnpm 11 needs
+# Node >=22.13, so it can't run on node:20). pnpm-workspace.yaml explicitly allows
+# the install scripts required by Clerk, SWC, core-js, and esbuild (otherwise the
+# install fails with ERR_PNPM_IGNORED_BUILDS).
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-RUN npm install -g pnpm@11.8.0 \
+RUN npm install -g pnpm@12.30.0 \
     && pnpm install --no-frozen-lockfile
 
 # Copy the rest of the code
