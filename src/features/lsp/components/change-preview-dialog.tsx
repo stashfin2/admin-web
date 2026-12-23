@@ -8,6 +8,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { isLenderInGrace } from '../lender-state'
 import type { Lender, EditFormState } from '../types'
 
 const FIELD_LABELS: Record<keyof EditFormState, string> = {
@@ -51,7 +52,9 @@ export function ChangePreviewDialog({
   onConfirm: () => void
   onBack: () => void
 }) {
-  const allKeys = Object.keys(original) as (keyof EditFormState)[]
+  const allKeys = (Object.keys(original) as (keyof EditFormState)[]).filter(
+    (k) => k !== 'grace_period_days' || isLenderInGrace(lender)
+  )
   const changed = allKeys.filter((k) => original[k] !== updated[k])
   const unchanged = allKeys.filter((k) => original[k] === updated[k])
 
