@@ -25,7 +25,7 @@ export async function fetchUserInfoFromApi(token?: string): Promise<UserAccess |
     // Map backend fields to UserAccess
     const is_super_admin = !!user.is_super_admin || user.is_super_admin === 1;
     const allowedServices = is_super_admin
-      ? ['users', 'customers', 'upi', 'bbps' , 'bureau', 'bureau-consent', 'wealth-ifa','credit-repair','upi-analytics','bbps-fileupload'] // all service keys for superadmin
+      ? ['users', 'customers', 'upi', 'bbps' , 'bureau', 'bureau-consent', 'wealth-ifa','credit-repair','upi-analytics','bbps-fileupload','lsp'] // all service keys for superadmin
       : (user.services || user.allowedServices || []).map((s: { service_name?: string }) => {
           if (s.service_name === 'Users') return 'users';
           if (s.service_name === 'Customers') return 'customers';
