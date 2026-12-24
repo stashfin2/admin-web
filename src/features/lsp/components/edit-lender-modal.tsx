@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch'
 import { Separator } from '@/components/ui/separator'
 import type { Lender, EditFormState } from '../types'
 import { resumeLender } from '../api'
+import { isLenderInGrace } from '../lender-state'
 import { ChangePreviewDialog } from './change-preview-dialog'
 
 export function getInitialFormState(lender: Lender): EditFormState {
@@ -69,6 +70,8 @@ export function EditLenderModal({
 
   const isPaused = lender.rate_limit_config?.pause?.is_paused ?? false
   const pausedAt = lender.rate_limit_config?.pause?.paused_at
+  const inGrace = isLenderInGrace(lender)
+  const graceEndsAt = lender.rate_limit_config?.pause?.grace_ends_at
 
   const set = <K extends keyof EditFormState>(key: K, value: EditFormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
@@ -176,21 +179,32 @@ export function EditLenderModal({
                     </span>
                   </div>
                 </div>
-                <div className='flex flex-col gap-1.5'>
-                  <Label className='text-xs'>Grace Period</Label>
-                  <div className='flex items-center gap-2'>
-                    <Input
-                      type='number'
-                      min={0}
-                      className='h-9 text-sm'
-                      value={form.grace_period_days}
-                      onChange={(e) =>
-                        set('grace_period_days', Number(e.target.value) || 0)
-                      }
-                    />
-                    <span className='text-xs text-muted-foreground'>days</span>
+                {inGrace && (
+                  <div className='flex flex-col gap-1.5'>
+                    <Label className='text-xs'>
+                      Grace Period
+                      {graceEndsAt && (
+                        <span className='text-muted-foreground font-normal'>
+                          {` · ends ${new Date(graceEndsAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric' })}`}
+                        </span>
+                      )}
+                    </Label>
+                    <div className='flex items-center gap-2'>
+                      <Input
+                        type='number'
+                        min={0}
+                        className='h-9 text-sm'
+                        value={form.grace_period_days}
+                        onChange={(e) =>
+                          set('grace_period_days', Number(e.target.value) || 0)
+                        }
+                      />
+                      <span className='text-muted-foreground text-xs'>
+                        days
+                      </span>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
             </div>
 

@@ -1,4 +1,5 @@
 import { AlertTriangle, Pencil } from 'lucide-react'
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import type { Lender } from '../types'
@@ -39,17 +40,26 @@ export function LenderCard({
     >
       {/* Header row */}
       <div className='flex items-center gap-3'>
-        <div
-          className={`w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold ${
-            isInactive
-              ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'
-              : isPaused
-                ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
-                : 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
-          }`}
-        >
-          {lender.lender_name.slice(0, 3).toUpperCase()}
-        </div>
+        <Avatar className='size-10 rounded-lg bg-white border'>
+          {lender.metadata?.logo && (
+            <AvatarImage
+              src={lender.metadata.logo}
+              alt={lender.metadata?.title || lender.lender_name}
+              className='object-contain p-1'
+            />
+          )}
+          <AvatarFallback
+            className={`rounded-lg text-xs font-bold ${
+              isInactive
+                ? 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'
+                : isPaused
+                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+                  : 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
+            }`}
+          >
+            {lender.lender_name.slice(0, 3).toUpperCase()}
+          </AvatarFallback>
+        </Avatar>
         <div className='flex-1 min-w-0'>
           <div className='text-sm font-semibold truncate'>
             {lender.metadata?.title || lender.lender_name}

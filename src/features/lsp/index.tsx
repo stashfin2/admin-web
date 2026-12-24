@@ -7,7 +7,16 @@ import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
 import { Search } from '@/components/search'
 import { ThemeSwitch } from '@/components/theme-switch'
-import { fetchLenders, toggleActive, updateControls, updateThreshold, updateLimits, updateDetails } from './api'
+import {
+  fetchLenders,
+  toggleActive,
+  updateControls,
+  updateThreshold,
+  updateLimits,
+  updateDetails,
+  resumeLender,
+} from './api'
+import { isLenderInGrace } from './lender-state'
 import { LenderCard } from './components/lender-card'
 import { EditLenderModal } from './components/edit-lender-modal'
 import type { Lender, EditFormState } from './types'
@@ -42,8 +51,11 @@ export default function LSP() {
       if (original.controls_enabled !== updated.controls_enabled) {
         promises.push(updateControls(id, updated.controls_enabled))
       }
-      if (original.threshold !== updated.threshold || original.grace_period_days !== updated.grace_period_days) {
+      if (original.threshold !== updated.threshold) {
         promises.push(updateThreshold(id, updated.threshold))
+      }
+      if (isLenderInGrace(lender) && original.grace_period_days !== updated.grace_period_days) {
+        promises.push(resumeLender(id, updated.grace_period_days))
       }
       if (
         original.daily !== updated.daily ||
