@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { toast } from 'sonner'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Header } from '@/components/layout/header'
 import { Main } from '@/components/layout/main'
 import { ProfileDropdown } from '@/components/profile-dropdown'
@@ -17,6 +18,7 @@ import {
   resumeLender,
 } from './api'
 import { isLenderInGrace } from './lender-state'
+import { DisbursalProofs } from './components/disbursal-proofs'
 import { LenderCard } from './components/lender-card'
 import { EditLenderModal } from './components/edit-lender-modal'
 import type { Lender, EditFormState } from './types'
@@ -116,51 +118,62 @@ export default function LSP() {
           <div>
             <h2 className='text-2xl font-bold tracking-tight'>LSP</h2>
             <p className='text-muted-foreground'>
-              Manage lender configurations, auto-pause settings, and lead
-              distribution limits.
+              Manage lender configurations, auto-pause settings, lead
+              distribution limits, and disbursal proofs.
             </p>
           </div>
         </div>
 
-        {/* Summary stats */}
-        <div className='grid grid-cols-3 gap-4 my-6'>
-          <StatTile label='Total Lenders' value={lenders.length} />
-          <StatTile
-            label='Active'
-            value={activeLenders.length}
-            className='text-green-600 dark:text-green-400'
-          />
-          <StatTile
-            label='Paused'
-            value={pausedLenders.length}
-            className='text-amber-600 dark:text-amber-400'
-          />
-        </div>
-
-        {/* Lender cards */}
-        {isLoading ? (
-          <div className='text-muted-foreground py-8 text-center'>
-            Loading lenders...
-          </div>
-        ) : isError ? (
-          <div className='text-red-500 py-8 text-center'>
-            Error: {getErrorMessage(error)}
-          </div>
-        ) : lenders.length === 0 ? (
-          <div className='text-muted-foreground py-8 text-center'>
-            No lenders found
-          </div>
-        ) : (
-          <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-            {lenders.map((lender) => (
-              <LenderCard
-                key={lender.lender_id}
-                lender={lender}
-                onEdit={setEditingLender}
+        <Tabs defaultValue='lenders'>
+          <TabsList>
+            <TabsTrigger value='lenders'>Lenders</TabsTrigger>
+            <TabsTrigger value='disbursal-proofs'>Disbursal Proofs</TabsTrigger>
+          </TabsList>
+          <TabsContent value='lenders'>
+            {/* Summary stats */}
+            <div className='grid grid-cols-3 gap-4 my-6'>
+              <StatTile label='Total Lenders' value={lenders.length} />
+              <StatTile
+                label='Active'
+                value={activeLenders.length}
+                className='text-green-600 dark:text-green-400'
               />
-            ))}
-          </div>
-        )}
+              <StatTile
+                label='Paused'
+                value={pausedLenders.length}
+                className='text-amber-600 dark:text-amber-400'
+              />
+            </div>
+
+            {/* Lender cards */}
+            {isLoading ? (
+              <div className='text-muted-foreground py-8 text-center'>
+                Loading lenders...
+              </div>
+            ) : isError ? (
+              <div className='text-red-500 py-8 text-center'>
+                Error: {getErrorMessage(error)}
+              </div>
+            ) : lenders.length === 0 ? (
+              <div className='text-muted-foreground py-8 text-center'>
+                No lenders found
+              </div>
+            ) : (
+              <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
+                {lenders.map((lender) => (
+                  <LenderCard
+                    key={lender.lender_id}
+                    lender={lender}
+                    onEdit={setEditingLender}
+                  />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+          <TabsContent value='disbursal-proofs'>
+            <DisbursalProofs />
+          </TabsContent>
+        </Tabs>
 
         {/* Edit modal */}
         {editingLender && (
