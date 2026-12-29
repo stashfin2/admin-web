@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import {
@@ -20,18 +21,21 @@ import {
 import { fetchProofs } from '../api'
 import { getProofError } from '../helpers/disbursal-proof'
 import {
+  ALL_PROOFS,
+  PROOF_FILTER_LABEL,
+  PROOF_FILTERS,
   PROOF_PAGE_SIZE,
   PROOF_QUERY_KEY,
   PROOF_STATUS,
-  PROOF_STATUS_VIEW,
+  REWARD_STATUS,
+  type ProofFilter,
   type ProofListItem,
-  type ProofStatus,
 } from '../schema/disbursal-proof'
 import { ProofReviewSheet } from './proof-review-sheet'
-import { ProofStatusBadge } from './proof-status-badge'
+import { ProofStatusBadge, RewardStatusBadge } from './proof-status-badge'
 
 export function DisbursalProofs() {
-  const [status, setStatus] = useState<ProofStatus>(PROOF_STATUS.INPROGRESS)
+  const [status, setStatus] = useState<ProofFilter>(PROOF_STATUS.INPROGRESS)
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<ProofListItem | null>(null)
 
@@ -39,6 +43,8 @@ export function DisbursalProofs() {
     queryKey: [PROOF_QUERY_KEY.LIST, status, page],
     queryFn: () => fetchProofs({ status, page, limit: PROOF_PAGE_SIZE }),
     retry: false,
+    // Fail when offline instead of showing an empty list.
+    networkMode: 'always',
     meta: { skipErrorPage: true },
   })
 
@@ -58,7 +64,7 @@ export function DisbursalProofs() {
           <Select
             value={status}
             onValueChange={(value) => {
-              setStatus(value as ProofStatus)
+              setStatus(value as ProofFilter)
               setPage(1)
             }}
           >
@@ -66,9 +72,9 @@ export function DisbursalProofs() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {Object.values(PROOF_STATUS).map((value) => (
+              {PROOF_FILTERS.map((value) => (
                 <SelectItem key={value} value={value}>
-                  {PROOF_STATUS_VIEW[value].label}
+                  {PROOF_FILTER_LABEL[value]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -106,6 +112,7 @@ export function DisbursalProofs() {
                   <TableHead className='pl-4'>Proof ID</TableHead>
                   <TableHead>Customer ID</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Reward / rejection reason</TableHead>
                   <TableHead>Uploaded (IST)</TableHead>
                   <TableHead className='pr-4 text-right'>Action</TableHead>
                 </TableRow>
@@ -113,13 +120,29 @@ export function DisbursalProofs() {
               <TableBody>
                 {data?.items.length ? (
                   data.items.map((proof) => (
-                    <TableRow key={proof.proof_id}>
+                    <TableRow
+                      key={proof.proof_id}
+                      className={cn(
+                        proof.reward_status === REWARD_STATUS.FAILED &&
+                          'bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30'
+                      )}
+                    >
                       <TableCell className='pl-4 font-medium'>
                         {proof.proof_id}
                       </TableCell>
                       <TableCell>{proof.customer_id}</TableCell>
                       <TableCell>
                         <ProofStatusBadge status={proof.status} />
+                      </TableCell>
+                      <TableCell
+                        className='max-w-64 truncate'
+                        title={proof.rejection_reason ?? undefined}
+                      >
+                        {proof.reward_status ? (
+                          <RewardStatusBadge status={proof.reward_status} />
+                        ) : (
+                          (proof.rejection_reason ?? '—')
+                        )}
                       </TableCell>
                       <TableCell className='text-muted-foreground tabular-nums'>
                         {proof.created_at ?? '—'}
@@ -140,10 +163,12 @@ export function DisbursalProofs() {
                 ) : (
                   <TableRow>
                     <TableCell
-                      colSpan={5}
+                      colSpan={6}
                       className='text-muted-foreground h-24 text-center'
                     >
-                      No proofs with this status
+                      {status === ALL_PROOFS
+                        ? 'No proofs'
+                        : 'No proofs with this status'}
                     </TableCell>
                   </TableRow>
                 )}

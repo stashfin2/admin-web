@@ -6,10 +6,16 @@ export const PROOF_STATUS = {
 } as const
 export type ProofStatus = (typeof PROOF_STATUS)[keyof typeof PROOF_STATUS]
 
-export const PROOF_STATUS_VIEW: Record<
-  ProofStatus,
-  { label: string; className: string }
-> = {
+/** List filter for every status above; never the status of a proof. */
+export const ALL_PROOFS = 'ALL'
+export type ProofFilter = ProofStatus | typeof ALL_PROOFS
+
+export interface BadgeView {
+  label: string
+  className: string
+}
+
+export const PROOF_STATUS_VIEW: Record<ProofStatus, BadgeView> = {
   INPROGRESS: {
     label: 'Waiting for review',
     className:
@@ -24,6 +30,52 @@ export const PROOF_STATUS_VIEW: Record<
     label: 'Rejected',
     className: 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400',
   },
+}
+
+export const PROOF_FILTER_LABEL: Record<ProofFilter, string> = {
+  [ALL_PROOFS]: 'All',
+  INPROGRESS: PROOF_STATUS_VIEW.INPROGRESS.label,
+  ACCEPTED: PROOF_STATUS_VIEW.ACCEPTED.label,
+  REJECTED: PROOF_STATUS_VIEW.REJECTED.label,
+}
+export const PROOF_FILTERS: readonly ProofFilter[] = [
+  ALL_PROOFS,
+  ...Object.values(PROOF_STATUS),
+]
+
+/** Set once a proof is accepted. The backend retries PENDING and PROCESSING. */
+export const REWARD_STATUS = {
+  PENDING: 'PENDING',
+  PROCESSING: 'PROCESSING',
+  SUCCESS: 'SUCCESS',
+  FAILED: 'FAILED',
+} as const
+export type RewardStatus = (typeof REWARD_STATUS)[keyof typeof REWARD_STATUS]
+
+const REWARD_IN_PROGRESS_VIEW: BadgeView = {
+  label: 'Reward processing',
+  className: 'bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400',
+}
+export const REWARD_STATUS_VIEW: Record<RewardStatus, BadgeView> = {
+  PENDING: REWARD_IN_PROGRESS_VIEW,
+  PROCESSING: REWARD_IN_PROGRESS_VIEW,
+  SUCCESS: {
+    label: 'Reward sent',
+    className:
+      'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+  },
+  FAILED: { label: 'Reward failed', className: 'bg-red-600 text-white' },
+}
+
+export const REWARD_FAILED_MESSAGE =
+  "The Stashcoins reward failed and won't be retried. Handle it manually."
+
+/** Added to the message shown after approving. */
+export const REWARD_REVIEW_MESSAGE: Record<RewardStatus, string> = {
+  PENDING: 'The reward is processing.',
+  PROCESSING: 'The reward is processing.',
+  SUCCESS: 'The reward was sent.',
+  FAILED: 'The reward failed.',
 }
 
 export const LEAD_STATUS = {
@@ -74,6 +126,8 @@ export const PROOF_ERROR_MESSAGE: Record<string, string> = {
 }
 
 export const NO_ACCESS_MESSAGE = 'No access'
+export const NO_REVIEW_ACCESS_MESSAGE =
+  "You don't have permission to approve or reject proofs."
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.'
 export const REVIEW_UNCONFIRMED_MESSAGE =
   "We couldn't confirm whether the review was saved."
@@ -84,6 +138,9 @@ export const LOAN_NOT_DISBURSED_MESSAGE =
   'Loan not marked as disbursed yet. Check again later.'
 export const NO_ELIGIBLE_LOAN_MESSAGE =
   'No eligible loan. This proof can only be rejected.'
+
+export const LOAN_NO_LONGER_ELIGIBLE_MESSAGE =
+  "This loan can't be used any more. Cancel and select another loan."
 
 export const PROOF_PAGE_SIZE = 20
 export const REJECTION_REASON_MAX = 255
@@ -123,6 +180,8 @@ export interface ProofListItem {
   proof_id: number
   customer_id: number
   status: ProofStatus
+  reward_status: RewardStatus | null
+  rejection_reason: string | null
   created_at: string | null
 }
 
@@ -160,4 +219,5 @@ export type ReviewBody =
 
 export interface ReviewResult {
   proof_status: ProofStatus
+  reward_status: RewardStatus | null
 }

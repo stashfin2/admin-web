@@ -15,24 +15,27 @@ import { fetchProofDetails, reviewProof } from '../api'
 import {
   getNoEligibleLoanMessage,
   getProofError,
+  getReviewMessage,
   isEligibleLead,
 } from '../helpers/disbursal-proof'
 import {
+  NO_REVIEW_ACCESS_MESSAGE,
   PROOF_ERROR,
   PROOF_QUERY_KEY,
   PROOF_STATUS,
   REVIEW_DECISION,
-  REVIEW_MESSAGE,
   REVIEW_UNCONFIRMED_MESSAGE,
+  REWARD_FAILED_MESSAGE,
+  REWARD_STATUS,
   type ProofListItem,
-  type ProofStatus,
   type ReviewBody,
   type ReviewDecision,
+  type ReviewResult,
 } from '../schema/disbursal-proof'
 import { ProofFilePreview } from './proof-file-preview'
 import { ProofLeadPicker } from './proof-lead-picker'
 import { ProofReviewDialog } from './proof-review-dialog'
-import { ProofStatusBadge } from './proof-status-badge'
+import { ProofStatusBadge, RewardStatusBadge } from './proof-status-badge'
 
 export function ProofReviewSheet({
   proof,
@@ -44,7 +47,7 @@ export function ProofReviewSheet({
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const [decision, setDecision] = useState<ReviewDecision | null>(null)
-  const [reviewedStatus, setReviewedStatus] = useState<ProofStatus | null>(null)
+  const [reviewed, setReviewed] = useState<ReviewResult | null>(null)
   // Set when this proof must not be reviewed again from this panel.
   const [locked, setLocked] = useState(false)
   const [approveBlocked, setApproveBlocked] = useState(false)
@@ -64,7 +67,12 @@ export function ProofReviewSheet({
   })
   const detailsError = details.isError ? getProofError(details.error) : null
 
-  const status = reviewedStatus ?? details.data?.proof.status ?? proof.status
+  const latest = details.data?.proof ?? proof
+  // Use the review's own answer until the details reload with it.
+  const { proof_status: status, reward_status: rewardStatus } =
+    reviewed && latest.status === PROOF_STATUS.INPROGRESS
+      ? reviewed
+      : { proof_status: latest.status, reward_status: latest.reward_status }
 
   const canReview = status === PROOF_STATUS.INPROGRESS && !locked
   const eligibleLeads = details.data?.leads.filter(isEligibleLead) ?? []
@@ -100,8 +108,8 @@ export function ProofReviewSheet({
     // Never hold a review while offline and send it later.
     networkMode: 'always',
     onSuccess: (response) => {
-      setReviewedStatus(response.data.proof_status)
-      setNotice(REVIEW_MESSAGE[response.code])
+      setReviewed(response.data)
+      setNotice(getReviewMessage(response))
       setDecision(null)
       refreshList()
       queryClient.invalidateQueries({
@@ -121,6 +129,12 @@ export function ProofReviewSheet({
           to: '/sign-in',
           search: { redirect: window.location.pathname },
         })
+        return
+      }
+      if (httpStatus === 403) {
+        setLocked(true)
+        setDecision(null)
+        setNotice(NO_REVIEW_ACCESS_MESSAGE)
         return
       }
       if (code === PROOF_ERROR.INVALID_REQUEST) {
@@ -178,6 +192,7 @@ export function ProofReviewSheet({
           <SheetTitle className='flex flex-wrap items-center gap-2'>
             Proof {proof.proof_id}
             <ProofStatusBadge status={status} />
+            {rewardStatus && <RewardStatusBadge status={rewardStatus} />}
           </SheetTitle>
           <SheetDescription>
             {details.data?.customer_name && `${details.data.customer_name} · `}
@@ -186,6 +201,20 @@ export function ProofReviewSheet({
         </SheetHeader>
 
         <div className='flex-1 overflow-y-auto p-4'>
+          {rewardStatus === REWARD_STATUS.FAILED && (
+            <p
+              role='alert'
+              className='mb-4 rounded-lg border border-red-300 bg-red-50 p-3 text-sm font-medium text-red-800 dark:border-red-800 dark:bg-red-900/20 dark:text-red-300'
+            >
+              {REWARD_FAILED_MESSAGE}
+            </p>
+          )}
+          {latest.rejection_reason && (
+            <p className='bg-muted mb-4 rounded-lg p-3 text-sm break-words'>
+              <span className='font-semibold'>Rejection reason:</span>{' '}
+              {latest.rejection_reason}
+            </p>
+          )}
           {details.data ? (
             <div className='grid gap-6 md:grid-cols-2'>
               <section className='min-w-0'>

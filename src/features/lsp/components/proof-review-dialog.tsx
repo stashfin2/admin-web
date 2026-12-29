@@ -12,8 +12,10 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { formatAmount } from '../helpers/disbursal-proof'
 import {
+  LOAN_NO_LONGER_ELIGIBLE_MESSAGE,
   REJECTION_REASON_MAX,
   REVIEW_DECISION,
+  REVIEW_TIMEOUT_MS,
   type ProofLead,
   type ReviewBody,
   type ReviewDecision,
@@ -38,6 +40,8 @@ export function ProofReviewDialog({
 }) {
   const [reason, setReason] = useState('')
   const isReject = decision === REVIEW_DECISION.REJECT
+  // The loans can refresh while this dialog is open.
+  const loanMissing = !isReject && !lead && !pending
 
   return (
     <AlertDialog open onOpenChange={(open) => !open && !pending && onCancel()}>
@@ -76,6 +80,11 @@ export function ProofReviewDialog({
             </span>
           </div>
         )}
+        {loanMissing && (
+          <p role='alert' className='text-sm text-red-500'>
+            {LOAN_NO_LONGER_ELIGIBLE_MESSAGE}
+          </p>
+        )}
         {errors.map((error) => (
           <p key={error} role='alert' className='text-sm text-red-500'>
             {error}
@@ -88,7 +97,7 @@ export function ProofReviewDialog({
               role='status'
               className='text-muted-foreground mr-auto text-xs'
             >
-              This can take up to 15 seconds
+              This can take up to {REVIEW_TIMEOUT_MS / 1000} seconds
             </span>
           )}
           <Button variant='outline' disabled={pending} onClick={onCancel}>
@@ -96,7 +105,7 @@ export function ProofReviewDialog({
           </Button>
           <Button
             variant={isReject ? 'destructive' : 'default'}
-            disabled={pending || (isReject && !reason.trim())}
+            disabled={pending || loanMissing || (isReject && !reason.trim())}
             onClick={() => {
               if (isReject) {
                 onSubmit({

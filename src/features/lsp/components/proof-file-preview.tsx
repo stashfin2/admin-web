@@ -92,11 +92,17 @@ function FileViewer({ file }: { file: ProofFile }) {
   }
   if (file.file_type === PROOF_FILE_TYPE.PDF) {
     return (
-      <iframe
-        src={file.view_url}
-        title='Uploaded proof'
-        className='size-full'
-      />
+      <div className='flex size-full flex-col'>
+        <iframe
+          src={file.view_url}
+          title='Uploaded proof'
+          className='w-full flex-1'
+        />
+        {/* The browser doesn't tell us when a PDF from another site fails. */}
+        <span className='text-muted-foreground p-2 text-center text-xs'>
+          PDF not opening? Use Reload file.
+        </span>
+      </div>
     )
   }
   if (

@@ -7,8 +7,13 @@ import {
   NO_ACCESS_MESSAGE,
   NO_ELIGIBLE_LOAN_MESSAGE,
   PROOF_ERROR_MESSAGE,
+  REVIEW_MESSAGE,
+  REWARD_REVIEW_MESSAGE,
   type ProofApiError,
+  type ProofApiSuccess,
   type ProofLead,
+  type ReviewCode,
+  type ReviewResult,
 } from '../schema/disbursal-proof'
 
 export function getProofError(err: unknown) {
@@ -28,6 +33,16 @@ export function getProofError(err: unknown) {
     message,
     fieldErrors: Object.values(body?.field_errors ?? {}).flat(),
   }
+}
+
+export function getReviewMessage({
+  code,
+  data,
+}: ProofApiSuccess<ReviewResult, ReviewCode>) {
+  const message = REVIEW_MESSAGE[code]
+  return data.reward_status
+    ? `${message}. ${REWARD_REVIEW_MESSAGE[data.reward_status]}`
+    : message
 }
 
 export function isEligibleLead(lead: ProofLead) {

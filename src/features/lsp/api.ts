@@ -4,8 +4,8 @@ import {
   REVIEW_TIMEOUT_MS,
   type ProofApiSuccess,
   type ProofDetails,
+  type ProofFilter,
   type ProofPage,
-  type ProofStatus,
   type ReviewBody,
   type ReviewCode,
   type ReviewResult,
@@ -75,7 +75,7 @@ export async function resumeLender(id: number, grace_period_days?: number) {
 }
 
 export async function fetchProofs(params: {
-  status: ProofStatus
+  status: ProofFilter
   page: number
   limit: number
 }) {
