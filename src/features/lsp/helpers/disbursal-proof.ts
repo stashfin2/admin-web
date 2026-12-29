@@ -1,8 +1,11 @@
 import { isAxiosError } from 'axios'
 import {
+  AMOUNT_NOT_RECEIVED_MESSAGE,
   GENERIC_ERROR_MESSAGE,
   LEAD_STATUS,
+  LOAN_NOT_DISBURSED_MESSAGE,
   NO_ACCESS_MESSAGE,
+  NO_ELIGIBLE_LOAN_MESSAGE,
   PROOF_ERROR_MESSAGE,
   type ProofApiError,
   type ProofLead,
@@ -31,6 +34,17 @@ export function isEligibleLead(lead: ProofLead) {
   return (
     lead.lead_status === LEAD_STATUS.DISBURSED && lead.disbursed_amount !== null
   )
+}
+
+/** Why none of these loans can be selected: some may become eligible later. */
+export function getNoEligibleLoanMessage(leads: ProofLead[]) {
+  if (leads.some((lead) => lead.lead_status === LEAD_STATUS.DISBURSED)) {
+    return AMOUNT_NOT_RECEIVED_MESSAGE
+  }
+  if (leads.some((lead) => lead.lead_status === LEAD_STATUS.INITIATED)) {
+    return LOAN_NOT_DISBURSED_MESSAGE
+  }
+  return NO_ELIGIBLE_LOAN_MESSAGE
 }
 
 export function formatAmount(amount: number | null) {

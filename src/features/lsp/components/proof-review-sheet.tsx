@@ -12,7 +12,11 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { fetchProofDetails, reviewProof } from '../api'
-import { getProofError, isEligibleLead } from '../helpers/disbursal-proof'
+import {
+  getNoEligibleLoanMessage,
+  getProofError,
+  isEligibleLead,
+} from '../helpers/disbursal-proof'
 import {
   PROOF_ERROR,
   PROOF_QUERY_KEY,
@@ -54,6 +58,8 @@ export function ProofReviewSheet({
     retry: false,
     // The file links in this response expire, so don't keep it once closed.
     gcTime: 0,
+    // Fail when offline instead of waiting for the network.
+    networkMode: 'always',
     meta: { skipErrorPage: true },
   })
   const detailsError = details.isError ? getProofError(details.error) : null
@@ -64,12 +70,35 @@ export function ProofReviewSheet({
   const eligibleLeads = details.data?.leads.filter(isEligibleLead) ?? []
   const selectedLead = eligibleLeads.find((lead) => lead.lead_id === leadId)
 
+  const refreshFiles = async () => {
+    const { data, isSuccess } = await details.refetch()
+    return isSuccess ? data.files : null
+  }
+
+  const checkReviewSaved = async (errorMessage: string) => {
+    const { data, isSuccess } = await details.refetch()
+    if (!isSuccess) {
+      setNotice(
+        `${REVIEW_UNCONFIRMED_MESSAGE} Close this and check the list before trying again.`
+      )
+    } else if (data.proof.status === PROOF_STATUS.INPROGRESS) {
+      setLocked(false)
+      setNotice(
+        `${errorMessage.replace(/\.$/, '')}. The proof is still waiting for review.`
+      )
+    } else {
+      setNotice('The review was saved. The latest status is shown above.')
+    }
+  }
+
   const refreshList = () =>
     queryClient.invalidateQueries({ queryKey: [PROOF_QUERY_KEY.LIST] })
 
   const review = useMutation({
     mutationFn: (body: ReviewBody) => reviewProof(proof.proof_id, body),
     retry: false,
+    // Never hold a review while offline and send it later.
+    networkMode: 'always',
     onSuccess: (response) => {
       setReviewedStatus(response.data.proof_status)
       setNotice(REVIEW_MESSAGE[response.code])
@@ -79,7 +108,7 @@ export function ProofReviewSheet({
         queryKey: [PROOF_QUERY_KEY.DETAILS, proof.proof_id],
       })
     },
-    onError: async (err) => {
+    onError: (err) => {
       const {
         status: httpStatus,
         code,
@@ -106,19 +135,8 @@ export function ProofReviewSheet({
         setDecision(null)
         setNotice(`${REVIEW_UNCONFIRMED_MESSAGE} Checking its status...`)
         refreshList()
-        const { data, isSuccess } = await details.refetch()
-        if (!isSuccess) {
-          setNotice(
-            `${REVIEW_UNCONFIRMED_MESSAGE} Close this and check the list before trying again.`
-          )
-        } else if (data.proof.status === PROOF_STATUS.INPROGRESS) {
-          setLocked(false)
-          setNotice(
-            `${message.replace(/\.$/, '')}. The proof is still waiting for review.`
-          )
-        } else {
-          setNotice('The review was saved. The latest status is shown above.')
-        }
+        // Not awaited: the panel can't be closed until this handler ends.
+        void checkReviewSaved(message)
         return
       }
 
@@ -175,7 +193,7 @@ export function ProofReviewSheet({
                 <ProofFilePreview
                   files={details.data.files}
                   fetchedAt={details.dataUpdatedAt}
-                  onRefresh={details.refetch}
+                  onRefresh={refreshFiles}
                 />
               </section>
 
@@ -197,7 +215,7 @@ export function ProofReviewSheet({
                   />
                   {canReview && !eligibleLeads.length ? (
                     <p className='rounded-lg bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-900/20 dark:text-amber-300'>
-                      No eligible loan. This proof can only be rejected.
+                      {getNoEligibleLoanMessage(details.data.leads)}
                     </p>
                   ) : (
                     !details.data.leads.length && (

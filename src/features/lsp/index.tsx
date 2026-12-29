@@ -32,6 +32,8 @@ export default function LSP() {
   const { data: lenders = [], isLoading, isError, error } = useQuery({
     queryKey: ['lsp-lenders'],
     queryFn: fetchLenders,
+    // Shown in the Lenders tab; the error page would also close an open proof.
+    meta: { skipErrorPage: true },
   })
 
   const activeLenders = lenders.filter((l) => l.is_active && !l.rate_limit_config?.pause?.is_paused)

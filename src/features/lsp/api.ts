@@ -1,5 +1,6 @@
 import axios from 'axios'
 import {
+  DETAILS_TIMEOUT_MS,
   REVIEW_TIMEOUT_MS,
   type ProofApiSuccess,
   type ProofDetails,
@@ -87,7 +88,8 @@ export async function fetchProofs(params: {
 
 export async function fetchProofDetails(proofId: number) {
   const { data } = await client().get<ProofApiSuccess<ProofDetails>>(
-    `/disbursal-proofs/${proofId}/details`
+    `/disbursal-proofs/${proofId}/details`,
+    { timeout: DETAILS_TIMEOUT_MS }
   )
   return data.data
 }

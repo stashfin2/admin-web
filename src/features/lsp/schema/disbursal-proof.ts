@@ -82,10 +82,19 @@ export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.'
 export const REVIEW_UNCONFIRMED_MESSAGE =
   "We couldn't confirm whether the review was saved."
 
+export const AMOUNT_NOT_RECEIVED_MESSAGE =
+  'Disbursed amount not received yet. Check again later.'
+export const LOAN_NOT_DISBURSED_MESSAGE =
+  'Loan not marked as disbursed yet. Check again later.'
+export const NO_ELIGIBLE_LOAN_MESSAGE =
+  'No eligible loan. This proof can only be rejected.'
+
 export const PROOF_PAGE_SIZE = 20
 export const REJECTION_REASON_MAX = 255
 // Must stay above the admin backend's own review timeout (25 seconds).
 export const REVIEW_TIMEOUT_MS = 30_000
+// Must stay above the admin backend's own details timeout (10 seconds).
+export const DETAILS_TIMEOUT_MS = 15_000
 
 // File links expire after 5 minutes; ask for new ones a little earlier.
 export const FILE_LINK_MAX_AGE_MS = 4 * 60 * 1000

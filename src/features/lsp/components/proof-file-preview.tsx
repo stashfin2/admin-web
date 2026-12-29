@@ -14,41 +14,51 @@ export function ProofFilePreview({
 }: {
   files: ProofFile[]
   fetchedAt: number
-  onRefresh: () => Promise<unknown>
+  /** The files with new links, or null when they couldn't be loaded. */
+  onRefresh: () => Promise<ProofFile[] | null>
 }) {
-  const [index, setIndex] = useState(0)
-  // Changing this remounts the viewer, so it picks up the newest link.
+  // Keeps its own link, so background refreshes don't reload an open file.
+  const [opened, setOpened] = useState<ProofFile | undefined>(files[0])
+  // Changing this remounts the viewer, so a failed file is tried again.
   const [version, setVersion] = useState(0)
   const [refreshing, setRefreshing] = useState(false)
+  const [refreshFailed, setRefreshFailed] = useState(false)
 
-  const show = async (next: number, forceRefresh = false) => {
-    setIndex(next)
+  const show = async (file: ProofFile, forceRefresh = false) => {
+    let latest: ProofFile | undefined = file
+    setRefreshFailed(false)
     if (forceRefresh || Date.now() - fetchedAt > FILE_LINK_MAX_AGE_MS) {
+      setOpened(file)
       setRefreshing(true)
-      await onRefresh()
+      const newFiles = await onRefresh()
       setRefreshing(false)
+      latest = newFiles?.find(({ file_id }) => file_id === file.file_id)
+      if (!latest) {
+        setRefreshFailed(true)
+        return
+      }
     }
+    setOpened(latest)
     setVersion((current) => current + 1)
   }
 
-  const file = files[index]
-  if (!file) {
+  if (!opened) {
     return <p className='text-muted-foreground text-sm'>No files uploaded</p>
   }
 
   return (
     <div className='flex flex-col gap-3'>
       <div className='flex flex-wrap items-center gap-2'>
-        {files.map(({ file_id, file_type }, i) => (
+        {files.map((file, i) => (
           <Button
-            key={file_id}
+            key={file.file_id}
             size='sm'
-            variant={i === index ? 'default' : 'outline'}
-            aria-pressed={i === index}
+            variant={file.file_id === opened.file_id ? 'default' : 'outline'}
+            aria-pressed={file.file_id === opened.file_id}
             disabled={refreshing}
-            onClick={() => show(i)}
+            onClick={() => show(file)}
           >
-            {i + 1} · {file_type.toUpperCase()}
+            {i + 1} · {file.file_type.toUpperCase()}
           </Button>
         ))}
         <Button
@@ -56,7 +66,7 @@ export function ProofFilePreview({
           variant='ghost'
           className='ml-auto'
           disabled={refreshing}
-          onClick={() => show(index, true)}
+          onClick={() => show(opened, true)}
         >
           <RotateCw /> Reload file
         </Button>
@@ -64,8 +74,10 @@ export function ProofFilePreview({
       <div className='bg-muted flex h-[60vh] min-h-72 items-center justify-center overflow-auto rounded-lg border'>
         {refreshing ? (
           <span className='text-muted-foreground text-sm'>Loading file...</span>
+        ) : refreshFailed ? (
+          <FileError />
         ) : (
-          <FileViewer key={`${file.file_id}-${version}`} file={file} />
+          <FileViewer key={`${opened.file_id}-${version}`} file={opened} />
         )}
       </div>
     </div>
@@ -73,19 +85,19 @@ export function ProofFilePreview({
 }
 
 function FileViewer({ file }: { file: ProofFile }) {
-  // Keep the first link, so background refreshes don't reload an open file.
-  const [url] = useState(file.view_url)
   const [failed, setFailed] = useState(false)
 
   if (failed) {
-    return (
-      <span className='p-4 text-center text-sm text-red-500'>
-        This file couldn't be loaded. Use Reload file to try again.
-      </span>
-    )
+    return <FileError />
   }
   if (file.file_type === PROOF_FILE_TYPE.PDF) {
-    return <iframe src={url} title='Uploaded proof' className='size-full' />
+    return (
+      <iframe
+        src={file.view_url}
+        title='Uploaded proof'
+        className='size-full'
+      />
+    )
   }
   if (
     file.file_type === PROOF_FILE_TYPE.JPG ||
@@ -93,7 +105,7 @@ function FileViewer({ file }: { file: ProofFile }) {
   ) {
     return (
       <img
-        src={url}
+        src={file.view_url}
         alt='Uploaded proof'
         className='max-h-full max-w-full object-contain'
         onError={() => setFailed(true)}
@@ -103,6 +115,14 @@ function FileViewer({ file }: { file: ProofFile }) {
   return (
     <span className='text-muted-foreground text-sm'>
       This file type can't be previewed
+    </span>
+  )
+}
+
+function FileError() {
+  return (
+    <span className='p-4 text-center text-sm text-red-500'>
+      This file couldn't be loaded. Use Reload file to try again.
     </span>
   )
 }
