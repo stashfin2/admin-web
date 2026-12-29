@@ -1,6 +1,6 @@
+// The backend also has PENDING (not submitted yet), which Ops never sees.
 export const PROOF_STATUS = {
   INPROGRESS: 'INPROGRESS',
-  PENDING: 'PENDING',
   ACCEPTED: 'ACCEPTED',
   REJECTED: 'REJECTED',
 } as const
@@ -14,10 +14,6 @@ export const PROOF_STATUS_VIEW: Record<
     label: 'Waiting for review',
     className:
       'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-400',
-  },
-  PENDING: {
-    label: 'Not submitted',
-    className: 'bg-muted text-foreground',
   },
   ACCEPTED: {
     label: 'Accepted',
