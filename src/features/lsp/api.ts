@@ -1,4 +1,15 @@
 import axios from 'axios'
+import {
+  DETAILS_TIMEOUT_MS,
+  REVIEW_TIMEOUT_MS,
+  type ProofApiSuccess,
+  type ProofDetails,
+  type ProofFilter,
+  type ProofPage,
+  type ReviewBody,
+  type ReviewCode,
+  type ReviewResult,
+} from './schema/disbursal-proof'
 import type { Lender } from './types'
 
 const BACKEND_BASE_URL = import.meta.env.VITE_BACKEND_BASE_URL
@@ -60,5 +71,32 @@ export async function resumeLender(id: number, grace_period_days?: number) {
   const { data } = await client().post(`/lender/${id}/resume`, {
     ...(grace_period_days !== undefined && { grace_period_days }),
   })
+  return data
+}
+
+export async function fetchProofs(params: {
+  status: ProofFilter
+  page: number
+  limit: number
+}) {
+  const { data } = await client().get<ProofApiSuccess<ProofPage>>(
+    '/disbursal-proofs',
+    { params }
+  )
+  return data.data
+}
+
+export async function fetchProofDetails(proofId: number) {
+  const { data } = await client().get<ProofApiSuccess<ProofDetails>>(
+    `/disbursal-proofs/${proofId}/details`,
+    { timeout: DETAILS_TIMEOUT_MS }
+  )
+  return data.data
+}
+
+export async function reviewProof(proofId: number, body: ReviewBody) {
+  const { data } = await client().post<
+    ProofApiSuccess<ReviewResult, ReviewCode>
+  >(`/disbursal-proofs/${proofId}/review`, body, { timeout: REVIEW_TIMEOUT_MS })
   return data
 }
